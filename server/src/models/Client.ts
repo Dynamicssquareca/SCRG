@@ -11,6 +11,7 @@ export interface IClient extends Document {
   previous_balance_hours: number;
   feedback_link: string | null;
   is_active: boolean;
+  disable_all_time_view: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -27,6 +28,7 @@ const ClientSchema: Schema = new Schema(
     previous_balance_hours: { type: Number, default: 0 },
     feedback_link: { type: String, default: null },
     is_active: { type: Boolean, default: true },
+    disable_all_time_view: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

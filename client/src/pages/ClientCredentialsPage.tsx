@@ -13,6 +13,7 @@ import {
   Tooltip,
   Popconfirm,
   Typography,
+  Switch,
 } from 'antd';
 import {
   PlusOutlined,
@@ -37,6 +38,7 @@ interface PortalUser {
   clientId: string | null;
   clientName: string;
   isActive: boolean;
+  disableAllTimeView: boolean;
   createdAt: string;
 }
 
@@ -53,6 +55,7 @@ const ClientCredentialsPage: React.FC = () => {
   const [resetModalOpen, setResetModalOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<PortalUser | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [togglingAllTimeId, setTogglingAllTimeId] = useState<string | null>(null);
   const [form] = Form.useForm();
   const [resetForm] = Form.useForm();
 
@@ -76,7 +79,12 @@ const ClientCredentialsPage: React.FC = () => {
   const handleCreate = async (values: any) => {
     setSubmitting(true);
     try {
-      await api.post('/client-access', values);
+      const payload = {
+        ...values,
+        disableAllTimeView: values.allowAllTimeView === false,
+      };
+      delete payload.allowAllTimeView;
+      await api.post('/client-access', payload);
       message.success('Client portal access created!');
       setModalOpen(false);
       form.resetFields();
@@ -85,6 +93,25 @@ const ClientCredentialsPage: React.FC = () => {
       message.error(err.response?.data?.error?.message || 'Failed to create access');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleToggleAllTime = async (record: PortalUser, disableAllTimeView: boolean) => {
+    setTogglingAllTimeId(record.userId);
+    try {
+      await api.put(`/client-access/${record.userId}/all-time-view`, { disableAllTimeView });
+      setPortalUsers((prev) =>
+        prev.map((u) =>
+          u.userId === record.userId ? { ...u, disableAllTimeView } : u
+        )
+      );
+      message.success(
+        `All Time view ${disableAllTimeView ? 'disabled' : 'enabled'} for ${record.clientName}`
+      );
+    } catch (err: any) {
+      message.error(err.response?.data?.error?.message || 'Failed to update All Time view setting');
+    } finally {
+      setTogglingAllTimeId(null);
     }
   };
 
@@ -167,6 +194,36 @@ const ClientCredentialsPage: React.FC = () => {
         <Tag color={isActive ? 'green' : 'red'} style={{ borderRadius: 12, fontWeight: 600 }}>
           {isActive ? 'Active' : 'Revoked'}
         </Tag>
+      ),
+    },
+    {
+      title: 'All Time View',
+      dataIndex: 'disableAllTimeView',
+      key: 'disableAllTimeView',
+      width: 150,
+      render: (disabled: boolean, record: PortalUser) => (
+        <Tooltip
+          title={
+            !record.clientId
+              ? 'No client linked to this account'
+              : disabled
+                ? 'All Time view is disabled on this client dashboard. Click to enable.'
+                : 'All Time view is enabled on this client dashboard. Click to disable.'
+          }
+        >
+          <Space size={8}>
+            <Switch
+              size="small"
+              checked={!disabled}
+              loading={togglingAllTimeId === record.userId}
+              disabled={!record.clientId}
+              onChange={(checked) => handleToggleAllTime(record, !checked)}
+            />
+            <Text style={{ fontSize: 12, color: disabled ? '#9CA3AF' : '#10B981', fontWeight: 600 }}>
+              {disabled ? 'Disabled' : 'Enabled'}
+            </Text>
+          </Space>
+        </Tooltip>
       ),
     },
     {
@@ -404,6 +461,15 @@ const ClientCredentialsPage: React.FC = () => {
 
           <Form.Item name="fullName" label="Display Name (optional)">
             <Input placeholder="Will default to client name" style={{ borderRadius: 10, height: 42 }} />
+          </Form.Item>
+
+          <Form.Item
+            name="allowAllTimeView"
+            label="Allow All Time View on Client Dashboard"
+            valuePropName="checked"
+            initialValue={true}
+          >
+            <Switch checkedChildren="Enabled" unCheckedChildren="Disabled" />
           </Form.Item>
 
           <Form.Item style={{ marginBottom: 0, textAlign: 'right' }}>

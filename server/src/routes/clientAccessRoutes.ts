@@ -7,6 +7,7 @@ import {
   revokeClientAccess,
   grantAgainClientAccess,
   deleteClientAccess,
+  toggleAllTimeView,
 } from '../controllers/clientAccessController';
 
 const router = Router();
@@ -17,6 +18,7 @@ router.get('/', listClientAccess);
 router.post('/', createClientAccess);
 router.put('/:userId/reset-password', resetClientPassword);
 router.put('/:userId/grant-again', grantAgainClientAccess);
+router.put('/:userId/all-time-view', toggleAllTimeView);
 router.delete('/:userId', revokeClientAccess);
 router.delete('/:userId/permanent', deleteClientAccess);
 
