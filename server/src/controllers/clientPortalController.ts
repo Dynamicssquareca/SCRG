@@ -107,6 +107,7 @@ export async function getClientDashboardDataHelper(clientId: string, m: number, 
       tool_version: clientInfo.tool_version || '',
       contract_start_date: clientInfo.contract_start_date ? clientInfo.contract_start_date.toISOString() : null,
       contract_end_date: clientInfo.contract_end_date ? clientInfo.contract_end_date.toISOString() : null,
+      disable_all_time_view: Boolean(clientInfo.disable_all_time_view),
     },
     hoursDetails: {
       totalContracted: balanceResult.totalContracted,
@@ -146,6 +147,14 @@ export async function getClientDashboardDataHelper(clientId: string, m: number, 
   };
 }
 
+async function assertAllTimeAllowed(clientId: string) {
+  const client = await Client.findById(clientId).select('disable_all_time_view');
+  if (!client) throw new NotFoundError('Client not found');
+  if (client.disable_all_time_view) {
+    throw new ForbiddenError('All-Time view is disabled for this client');
+  }
+}
+
 /**
  * GET /client-portal/dashboard?month=X&year=Y
  * Returns the full dashboard data for the authenticated client user.
@@ -159,6 +168,10 @@ export async function getClientDashboard(req: Request, res: Response, next: Next
     const isAllTime = allTime === 'true';
     const m = month ? Number(month) : dayjs().month() + 1;
     const y = year ? Number(year) : dayjs().year();
+
+    if (isAllTime) {
+      await assertAllTimeAllowed(clientId);
+    }
 
     const data = await getClientDashboardDataHelper(clientId, m, y, isAllTime);
     successResponse(res, data);
@@ -196,6 +209,10 @@ export async function downloadClientReport(req: Request, res: Response, next: Ne
     const isAllTime = allTime === 'true';
     const m = month ? Number(month) : dayjs().month() + 1;
     const y = year ? Number(year) : dayjs().year();
+
+    if (isAllTime) {
+      await assertAllTimeAllowed(clientId);
+    }
 
     if (format === 'pdf') {
       const data = await getClientDashboardDataHelper(clientId, m, y, isAllTime);

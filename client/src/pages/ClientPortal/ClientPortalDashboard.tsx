@@ -23,6 +23,7 @@ interface DashboardData {
     tool_version: string;
     contract_start_date: string;
     contract_end_date: string;
+    disable_all_time_view?: boolean;
   };
   hoursDetails: {
     totalContracted: number;
@@ -133,11 +134,22 @@ const ClientPortalDashboard: React.FC = () => {
         setData(res.data.data);
       }
     } catch (err: any) {
+      if (allTime && err.response?.status === 403) {
+        message.warning('All Time view is disabled for your account.');
+        setAllTime(false);
+        return;
+      }
       message.error(err.response?.data?.error?.message || 'Failed to load dashboard');
     } finally {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (data?.clientInfo?.disable_all_time_view && allTime) {
+      setAllTime(false);
+    }
+  }, [data?.clientInfo?.disable_all_time_view, allTime]);
 
   useEffect(() => {
     fetchDashboard();
@@ -389,22 +401,24 @@ const ClientPortalDashboard: React.FC = () => {
         </div>
         <div className="cp-header-right">
           {/* All Time / Month toggle */}
-          <div className="cp-view-toggle">
-            <button
-              className={`cp-toggle-btn${!allTime ? ' active' : ''}`}
-              onClick={() => setAllTime(false)}
-              title="Filter by selected month"
-            >
-              Monthly
-            </button>
-            <button
-              className={`cp-toggle-btn${allTime ? ' active' : ''}`}
-              onClick={() => setAllTime(true)}
-              title="Show all-time data"
-            >
-              All Time
-            </button>
-          </div>
+          {!clientInfo.disable_all_time_view && (
+            <div className="cp-view-toggle">
+              <button
+                className={`cp-toggle-btn${!allTime ? ' active' : ''}`}
+                onClick={() => setAllTime(false)}
+                title="Filter by selected month"
+              >
+                Monthly
+              </button>
+              <button
+                className={`cp-toggle-btn${allTime ? ' active' : ''}`}
+                onClick={() => setAllTime(true)}
+                title="Show all-time data"
+              >
+                All Time
+              </button>
+            </div>
+          )}
           <div className="cp-month-picker" style={{ opacity: allTime ? 0.4 : 1, pointerEvents: allTime ? 'none' : 'auto' }}>
             <DatePicker
               picker="month"
